@@ -1,0 +1,12 @@
+services:
+  homepage:
+    image: gethomepage/homepage:latest
+    container_name: homepage
+    ports:
+      - 3000:3000
+    volumes:
+      - ${HOMEPAGE_DATA_DIR}/config:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: homepage.local,192.168.0.5:3000
+    restart: unless-stopped

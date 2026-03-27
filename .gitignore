@@ -1,0 +1,3 @@
+# Environment files — copy from .env.example and fill in your values
+.env
+monitoring/.env

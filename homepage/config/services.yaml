@@ -1,0 +1,39 @@
+# Merge this Monitoring group into your existing services.yaml
+# located at /home/rodri/projects/homepage/config/services.yaml
+
+- Monitoring:
+    - Grafana:
+        href: http://192.168.0.5:3001
+        description: Metrics dashboards
+        icon: grafana.png
+        ping: http://192.168.0.5:3001
+
+    - Prometheus:
+        href: http://192.168.0.5:9090
+        description: Metrics storage & query
+        icon: prometheus.png
+        ping: http://192.168.0.5:9090
+
+    - Alertmanager:
+        href: http://192.168.0.5:9093
+        description: Alert routing
+        icon: mdi-bell-outline
+        ping: http://192.168.0.5:9093
+
+    - Node Exporter:
+        href: http://192.168.0.5:9100
+        description: Host system metrics
+        icon: mdi-server
+        ping: http://192.168.0.5:9100
+
+    - cAdvisor:
+        href: http://192.168.0.5:8080
+        description: Container metrics
+        icon: docker.png
+        ping: http://192.168.0.5:8080
+
+    - Blackbox Exporter:
+        href: http://192.168.0.5:9115
+        description: Endpoint probing
+        icon: mdi-radar
+        ping: http://192.168.0.5:9115

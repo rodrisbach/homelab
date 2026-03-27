@@ -1,0 +1,38 @@
+global:
+  resolve_timeout: 5m
+
+# Default route — currently drops all alerts (receiver: 'null').
+# To enable notifications, add a real receiver below and update the route.
+route:
+  group_by: [alertname, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+  receiver: 'null'
+
+receivers:
+  - name: 'null'
+
+  # Uncomment and configure to send email alerts:
+  # - name: email
+  #   email_configs:
+  #     - to: you@example.com
+  #       from: alertmanager@example.com
+  #       smarthost: smtp.example.com:587
+  #       auth_username: you@example.com
+  #       auth_password: yourpassword
+
+  # Uncomment and configure to send Slack alerts:
+  # - name: slack
+  #   slack_configs:
+  #     - api_url: https://hooks.slack.com/services/YOUR/WEBHOOK/URL
+  #       channel: '#alerts'
+  #       title: '{{ .CommonAnnotations.summary }}'
+  #       text: '{{ .CommonAnnotations.description }}'
+
+inhibit_rules:
+  - source_match:
+      severity: critical
+    target_match:
+      severity: warning
+    equal: [alertname, instance]

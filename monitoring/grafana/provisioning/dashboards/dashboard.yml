@@ -1,0 +1,17 @@
+apiVersion: 1
+
+providers:
+  - name: default
+    orgId: 1
+    folder: Homelab
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    options:
+      # Drop dashboard JSON files here to have them auto-loaded by Grafana.
+      # Recommended community dashboards:
+      #   Node Exporter Full  — https://grafana.com/dashboards/1860
+      #   cAdvisor            — https://grafana.com/dashboards/14282
+      #   Blackbox Exporter   — https://grafana.com/dashboards/7587
+      #   Alertmanager        — https://grafana.com/dashboards/9578
+      path: /var/lib/grafana/dashboards
