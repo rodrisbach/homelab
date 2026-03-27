@@ -64,18 +64,15 @@ curl -X POST http://192.168.0.5:9090/-/reload
 
 ### Persistent data
 
-Prometheus and Grafana data is stored at `DATA_DIR/data/` (set in `monitoring/.env`). Ensure the directory exists and has correct permissions before first start:
+Prometheus and Grafana data is stored at `DATA_DIR/data/` (set in `monitoring/.env`). Ensure the directories exist before first start:
 
 ```bash
-mkdir -p /home/rodri/projects/monitoring/data/prometheus
-mkdir -p /home/rodri/projects/monitoring/data/grafana
-mkdir -p /home/rodri/projects/monitoring/data/alertmanager
-sudo chown -R 472:472 /home/rodri/projects/monitoring/data/grafana  # Grafana user
+mkdir -p /home/rodri/data/monitoring/data/{prometheus,grafana,alertmanager}
 ```
 
 ### Grafana dashboards
 
-Prometheus is auto-provisioned as a datasource. To load community dashboards, download the JSON from grafana.com and place it in `DATA_DIR/data/grafana/dashboards/`. Grafana picks up new files every 30 seconds.
+Prometheus is auto-provisioned as a datasource. To load community dashboards, download the JSON from grafana.com and place it in `/home/rodri/data/monitoring/data/grafana/dashboards/`. Grafana picks up new files every 30 seconds.
 
 Recommended dashboards:
 - **Node Exporter Full** — [#1860](https://grafana.com/dashboards/1860)
