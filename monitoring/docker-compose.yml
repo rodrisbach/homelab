@@ -12,14 +12,22 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=30d
       - --web.enable-lifecycle
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.prometheus.entrypoints=websecure
+      - traefik.http.routers.prometheus.rule=Host(`prometheus.home.rodrisbach.com`)
+      - traefik.http.routers.prometheus.tls.certresolver=cloudflare
+      - traefik.http.routers.prometheus.middlewares=secure-headers@file
+      - traefik.http.services.prometheus.loadbalancer.server.port=9090
     restart: unless-stopped
     networks:
       - monitoring
+      - proxy
 
   grafana:
     image: grafana/grafana:latest
     container_name: grafana
-    user: root
     ports:
       - 3001:3000
     volumes:
@@ -27,12 +35,22 @@ services:
       - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
       - ${DATA_DIR}/data/grafana:/var/lib/grafana
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: ${GF_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_ADMIN_PASSWORD}
+      GF_SERVER_ROOT_URL: https://grafana.home.rodrisbach.com
       GF_USERS_ALLOW_SIGN_UP: false
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.grafana.entrypoints=websecure
+      - traefik.http.routers.grafana.rule=Host(`grafana.home.rodrisbach.com`)
+      - traefik.http.routers.grafana.tls.certresolver=cloudflare
+      - traefik.http.routers.grafana.middlewares=secure-headers@file
+      - traefik.http.services.grafana.loadbalancer.server.port=3000
     restart: unless-stopped
     networks:
       - monitoring
+      - proxy
 
   node-exporter:
     image: prom/node-exporter:latest
@@ -65,9 +83,18 @@ services:
     privileged: true
     devices:
       - /dev/kmsg
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.cadvisor.entrypoints=websecure
+      - traefik.http.routers.cadvisor.rule=Host(`cadvisor.home.rodrisbach.com`)
+      - traefik.http.routers.cadvisor.tls.certresolver=cloudflare
+      - traefik.http.routers.cadvisor.middlewares=secure-headers@file
+      - traefik.http.services.cadvisor.loadbalancer.server.port=8080
     restart: unless-stopped
     networks:
       - monitoring
+      - proxy
 
   alertmanager:
     image: prom/alertmanager:latest
@@ -80,9 +107,18 @@ services:
     command:
       - --config.file=/etc/alertmanager/alertmanager.yml
       - --storage.path=/alertmanager
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.alertmanager.entrypoints=websecure
+      - traefik.http.routers.alertmanager.rule=Host(`alertmanager.home.rodrisbach.com`)
+      - traefik.http.routers.alertmanager.tls.certresolver=cloudflare
+      - traefik.http.routers.alertmanager.middlewares=secure-headers@file
+      - traefik.http.services.alertmanager.loadbalancer.server.port=9093
     restart: unless-stopped
     networks:
       - monitoring
+      - proxy
 
   blackbox-exporter:
     image: prom/blackbox-exporter:latest
@@ -100,3 +136,5 @@ services:
 networks:
   monitoring:
     driver: bridge
+  proxy:
+    external: true

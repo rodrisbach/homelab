@@ -8,5 +8,19 @@ services:
       - ${HOMEPAGE_DATA_DIR}/config:/app/config
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
-      HOMEPAGE_ALLOWED_HOSTS: homepage.local,192.168.0.5:3000
+      HOMEPAGE_ALLOWED_HOSTS: homepage.local,192.168.0.5:3000,homepage.home.rodrisbach.com
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.homepage.entrypoints=websecure
+      - traefik.http.routers.homepage.rule=Host(`homepage.home.rodrisbach.com`)
+      - traefik.http.routers.homepage.tls.certresolver=cloudflare
+      - traefik.http.routers.homepage.middlewares=secure-headers@file
+      - traefik.http.services.homepage.loadbalancer.server.port=3000
     restart: unless-stopped
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true

@@ -1,0 +1,22 @@
+http:
+  middlewares:
+    secure-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        contentTypeNosniff: true
+        browserXssFilter: true
+        customFrameOptionsValue: SAMEORIGIN
+        referrerPolicy: strict-origin-when-cross-origin
+
+  routers:
+    # No auth: reachable only from the LAN / Tailscale
+    dashboard:
+      rule: Host(`traefik.home.rodrisbach.com`)
+      entryPoints:
+        - websecure
+      service: api@internal
+      middlewares:
+        - secure-headers
+      tls:
+        certResolver: cloudflare

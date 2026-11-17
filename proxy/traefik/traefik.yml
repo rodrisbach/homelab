@@ -1,0 +1,55 @@
+# Static configuration. Traefik does not merge static config sources, so
+# TRAEFIK_* env vars or CLI flags would be ignored while this file is used.
+log:
+  level: INFO
+
+api:
+  dashboard: true
+
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+  websecure:
+    address: ":443"
+    # Routers without explicit entryPoints land here, never on the public tunnel
+    asDefault: true
+    http:
+      tls:
+        certResolver: cloudflare
+        domains:
+          - main: home.rodrisbach.com
+            sans:
+              - "*.home.rodrisbach.com"
+  # Plain HTTP, not published on the host: only cloudflared reaches it
+  tunnel:
+    address: ":8081"
+  metrics:
+    address: ":8082"
+
+providers:
+  docker:
+    endpoint: tcp://socket-proxy:2375
+    exposedByDefault: false
+    network: proxy
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true
+
+certificatesResolvers:
+  cloudflare:
+    acme:
+      storage: /letsencrypt/acme.json
+      dnsChallenge:
+        provider: cloudflare
+        resolvers:
+          - "1.1.1.1:53"
+          - "1.0.0.1:53"
+
+metrics:
+  prometheus:
+    entryPoint: metrics

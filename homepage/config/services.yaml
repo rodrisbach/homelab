@@ -1,21 +1,23 @@
-# Merge this Monitoring group into your existing services.yaml
+# Merge these groups into your existing services.yaml
 # located at /home/rodri/projects/homepage/config/services.yaml
+# Status checks hit IP:port or container names (homepage shares the proxy
+# network) so they keep working even if DNS rebind protection blocks *.home.
 
 - Monitoring:
     - Grafana:
-        href: http://192.168.0.5:3001
+        href: https://grafana.home.rodrisbach.com
         description: Metrics dashboards
         icon: grafana.png
         ping: http://192.168.0.5:3001
 
     - Prometheus:
-        href: http://192.168.0.5:9090
+        href: https://prometheus.home.rodrisbach.com
         description: Metrics storage & query
         icon: prometheus.png
         ping: http://192.168.0.5:9090
 
     - Alertmanager:
-        href: http://192.168.0.5:9093
+        href: https://alertmanager.home.rodrisbach.com
         description: Alert routing
         icon: mdi-bell-outline
         ping: http://192.168.0.5:9093
@@ -27,7 +29,7 @@
         ping: http://192.168.0.5:9100
 
     - cAdvisor:
-        href: http://192.168.0.5:8080
+        href: https://cadvisor.home.rodrisbach.com
         description: Container metrics
         icon: docker.png
         ping: http://192.168.0.5:8080
@@ -37,3 +39,17 @@
         description: Endpoint probing
         icon: mdi-radar
         ping: http://192.168.0.5:9115
+
+- Automation:
+    - n8n:
+        href: https://n8n.home.rodrisbach.com
+        description: Workflow automation
+        icon: n8n.png
+        siteMonitor: http://n8n:5678/healthz
+
+- Infrastructure:
+    - Traefik:
+        href: https://traefik.home.rodrisbach.com
+        description: Reverse proxy dashboard
+        icon: traefik.png
+        siteMonitor: http://traefik:8082/metrics

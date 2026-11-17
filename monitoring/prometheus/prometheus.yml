@@ -36,6 +36,12 @@ scrape_configs:
       - targets:
           - alertmanager:9093
 
+  # Traefik metrics entrypoint (reached over the shared proxy network)
+  - job_name: traefik
+    static_configs:
+      - targets:
+          - traefik:8082
+
   # HTTP endpoint probing via Blackbox Exporter
   # Add any service URLs you want to probe for uptime
   - job_name: blackbox
