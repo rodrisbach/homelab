@@ -12,10 +12,6 @@ Each stack has its own `docker-compose.yml` and `.env` (gitignored). Always `cd`
 # Proxy (start first)
 cd proxy && docker compose up -d
 
-# Homepage (root)
-docker compose up -d
-docker compose down
-
 # Monitoring
 cd monitoring && docker compose up -d
 cd monitoring && docker compose down
@@ -31,10 +27,6 @@ curl -X POST http://192.168.0.5:9090/-/reload
 
 ```
 homelab/
-├── docker-compose.yml          # Homepage
-├── .env                        # HOMEPAGE_DATA_DIR (gitignored)
-├── .env.example
-├── homepage/config/            # Homepage config snippets tracked in git
 ├── proxy/
 │   ├── docker-compose.yml      # socket-proxy, Traefik, cloudflared; defines the `proxy` network
 │   ├── .env                    # DATA_DIR, CF_DNS_API_TOKEN, TUNNEL_TOKEN (gitignored)
@@ -78,7 +70,6 @@ homelab/
 
 | Hostname | Service | Exposure |
 |---|---|---|
-| `homepage.home.rodrisbach.com` | Homepage | LAN / Tailscale |
 | `grafana.home.rodrisbach.com` | Grafana | LAN / Tailscale |
 | `prometheus.home.rodrisbach.com` | Prometheus | LAN / Tailscale |
 | `alertmanager.home.rodrisbach.com` | Alertmanager | LAN / Tailscale |
@@ -95,7 +86,6 @@ homelab/
 | Traefik `tunnel` entrypoint | 8081 | Internal only (cloudflared → Traefik) |
 | Traefik `metrics` entrypoint | 8082 | Internal only (Prometheus) |
 | n8n | 5678 | Internal only, reached via Traefik |
-| Homepage | 3000 | |
 | Grafana | 3001 | |
 | Prometheus | 9090 | |
 | Alertmanager | 9093 | |
@@ -107,7 +97,6 @@ homelab/
 
 | File | Variable | Purpose |
 |---|---|---|
-| `.env` | `HOMEPAGE_DATA_DIR` | Host path to Homepage config directory |
 | `monitoring/.env` | `DATA_DIR` | Host path for Prometheus/Grafana/Alertmanager persistent data |
 | `monitoring/.env` | `GF_ADMIN_USER`, `GF_ADMIN_PASSWORD` | Grafana admin account (applied on first init only) |
 | `proxy/.env` | `DATA_DIR` | Host path for Traefik ACME storage |

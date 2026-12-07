@@ -50,7 +50,7 @@ scrape_configs:
       module: [http_2xx]
     static_configs:
       - targets:
-          - http://192.168.0.5:3000   # Homepage
+          - https://n8n.home.rodrisbach.com/healthz   # n8n
           - http://192.168.0.5:3001   # Grafana
           - http://192.168.0.5:9090   # Prometheus
     relabel_configs:

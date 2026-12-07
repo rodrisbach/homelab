@@ -7,7 +7,6 @@ Self-hosted services running on Ubuntu Server on a private network (`192.168.0.5
 | Stack | Directory | Description |
 |---|---|---|
 | Proxy | `proxy/` | Traefik reverse proxy, Docker socket proxy, Cloudflare Tunnel |
-| Homepage | root | Service dashboard |
 | Monitoring | `monitoring/` | Grafana, Prometheus, and exporters |
 | Automation | `automation/` | n8n with Postgres |
 
@@ -18,7 +17,6 @@ Self-hosted services running on Ubuntu Server on a private network (`192.168.0.5
 Each stack has a `.env` file (gitignored). Copy the examples and fill in your values before starting:
 
 ```bash
-cp .env.example .env
 cp proxy/.env.example proxy/.env
 cp monitoring/.env.example monitoring/.env
 cp automation/.env.example automation/.env
@@ -89,22 +87,6 @@ sudo tailscale up --advertise-routes=192.168.0.0/24
 ```
 
 Then approve the route in the Tailscale admin console (Machines → the server → Edit route settings).
-
----
-
-## Homepage
-
-```bash
-# Start
-docker compose up -d
-
-# Stop
-docker compose down
-```
-
-**URL:** https://homepage.home.rodrisbach.com (or http://192.168.0.5:3000)
-
-**Config:** Lives at `HOMEPAGE_DATA_DIR/config` (set in `.env`). The `homepage/config/services.yaml` in this repo contains the Monitoring, Automation and Infrastructure groups — merge them into your live `services.yaml`.
 
 ---
 
