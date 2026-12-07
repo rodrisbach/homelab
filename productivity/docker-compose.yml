@@ -1,0 +1,20 @@
+services:
+  actual:
+    image: actualbudget/actual-server:26.11.0
+    container_name: actual-budget
+    volumes:
+      - ${DATA_DIR}/data/actual:/data
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.actual.entrypoints=websecure
+      - traefik.http.routers.actual.rule=Host(`budget.home.rodrisbach.com`)
+      - traefik.http.routers.actual.middlewares=secure-headers@file
+      - traefik.http.services.actual.loadbalancer.server.port=5006
+    restart: unless-stopped
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true

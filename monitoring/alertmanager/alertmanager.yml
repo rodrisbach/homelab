@@ -2,37 +2,38 @@ global:
   resolve_timeout: 5m
 
 route:
-  group_by: [alertname, instance]
+  group_by: [alertname, name, instance]
   group_wait: 30s
   group_interval: 5m
-  repeat_interval: 12h
+  repeat_interval: 4h
   receiver: telegram
 
 receivers:
   - name: telegram
     telegram_configs:
-      - bot_token: YOUR_BOT_TOKEN
+      # Token file is gitignored; see README "Alerts (Telegram)"
+      - bot_token_file: /etc/alertmanager/secrets/telegram_bot_token
         chat_id: 828406798
-        message: |
-          {{ range .Alerts }}
-          *[{{ .Status | toUpper }}] {{ .Labels.alertname }}*
-          {{ if .Annotations.summary }}{{ .Annotations.summary }}{{ end }}
-          {{ if .Annotations.description }}{{ .Annotations.description }}{{ end }}
+        send_resolved: true
+        parse_mode: HTML
+        message: |-
+          {{ range .Alerts }}{{ if eq .Status "firing" }}🔥{{ else }}✅{{ end }} <b>[{{ .Status | toUpper }}] {{ .Labels.alertname }}</b>{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }}
+          {{ if .Annotations.summary }}{{ .Annotations.summary }}
+          {{ end }}{{ if .Annotations.description }}{{ .Annotations.description }}
           {{ end }}
-        parse_mode: Markdown
-
-  # Uncomment and configure to send email alerts:
-  # - name: email
-  #   email_configs:
-  #     - to: you@example.com
-  #       from: alertmanager@example.com
-  #       smarthost: smtp.example.com:587
-  #       auth_username: you@example.com
-  #       auth_password: yourpassword
+          {{ end }}
 
 inhibit_rules:
-  - source_match:
-      severity: critical
-    target_match:
-      severity: warning
+  - source_matchers:
+      - severity="critical"
+    target_matchers:
+      - severity="warning"
     equal: [alertname, instance]
+  # Host warning/critical pairs have different alertnames but share a `check` label
+  - source_matchers:
+      - severity="critical"
+      - check=~".+"
+    target_matchers:
+      - severity="warning"
+      - check=~".+"
+    equal: [check, instance, mountpoint]

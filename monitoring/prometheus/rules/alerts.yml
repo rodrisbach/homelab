@@ -1,43 +1,125 @@
 groups:
   - name: host
     rules:
-      - alert: HighCPUUsage
-        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
-        for: 5m
+      - alert: HostCPUHigh
+        expr: 100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m]))) > 85
+        for: 3m
         labels:
           severity: warning
+          check: cpu
         annotations:
           summary: "High CPU usage on {{ $labels.instance }}"
-          description: "CPU usage has been above 85% for more than 5 minutes."
+          description: "Host CPU usage is {{ $value | printf \"%.1f\" }}% (threshold 85%)."
 
-      - alert: HighMemoryUsage
-        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
-        for: 5m
+      - alert: HostCPUCritical
+        expr: 100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m]))) > 95
+        for: 2m
+        labels:
+          severity: critical
+          check: cpu
+        annotations:
+          summary: "Critical CPU usage on {{ $labels.instance }}"
+          description: "Host CPU usage is {{ $value | printf \"%.1f\" }}% (threshold 95%)."
+
+      - alert: HostMemoryHigh
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 85
+        for: 3m
         labels:
           severity: warning
+          check: memory
         annotations:
           summary: "High memory usage on {{ $labels.instance }}"
-          description: "Memory usage has been above 85% for more than 5 minutes."
+          description: "Host memory usage is {{ $value | printf \"%.1f\" }}% (threshold 85%)."
 
-      - alert: HighDiskUsage
-        expr: (1 - (node_filesystem_avail_bytes{fstype!="tmpfs",mountpoint="/"} / node_filesystem_size_bytes{fstype!="tmpfs",mountpoint="/"})) * 100 > 85
+      - alert: HostMemoryCritical
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 95
+        for: 2m
+        labels:
+          severity: critical
+          check: memory
+        annotations:
+          summary: "Critical memory usage on {{ $labels.instance }}"
+          description: "Host memory usage is {{ $value | printf \"%.1f\" }}% (threshold 95%)."
+
+      # node-exporter strips the --path.rootfs prefix, so mountpoints are host paths
+      - alert: HostDiskHigh
+        expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint=~"/|/mnt/storage"} / node_filesystem_size_bytes{mountpoint=~"/|/mnt/storage"}) > 85
         for: 5m
         labels:
           severity: warning
+          check: disk
         annotations:
-          summary: "High disk usage on {{ $labels.instance }}"
-          description: "Root filesystem usage has been above 85% for more than 5 minutes."
+          summary: "Disk {{ $labels.mountpoint }} almost full on {{ $labels.instance }}"
+          description: "Filesystem {{ $labels.mountpoint }} is {{ $value | printf \"%.1f\" }}% used (threshold 85%)."
+
+      - alert: HostDiskCritical
+        expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint=~"/|/mnt/storage"} / node_filesystem_size_bytes{mountpoint=~"/|/mnt/storage"}) > 95
+        for: 5m
+        labels:
+          severity: critical
+          check: disk
+        annotations:
+          summary: "Disk {{ $labels.mountpoint }} full on {{ $labels.instance }}"
+          description: "Filesystem {{ $labels.mountpoint }} is {{ $value | printf \"%.1f\" }}% used (threshold 95%)."
+
+      - alert: HostDiskWillFillIn24h
+        expr: predict_linear(node_filesystem_avail_bytes{mountpoint=~"/|/mnt/storage"}[6h], 24 * 3600) < 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk {{ $labels.mountpoint }} will fill within 24h on {{ $labels.instance }}"
+          description: "Based on the last 6h trend, {{ $labels.mountpoint }} runs out of space within 24 hours."
 
   - name: containers
     rules:
+      # A container removed on purpose keeps alerting for up to 24h:
+      # silence it in Alertmanager.
       - alert: ContainerDown
-        expr: time() - container_last_seen{name!="",name!~".*_.*"} > 60
+        expr: max by (name) (max_over_time(container_last_seen{name!=""}[1d])) unless max by (name) (container_last_seen{name!=""})
         for: 1m
         labels:
           severity: critical
         annotations:
           summary: "Container {{ $labels.name }} is down"
-          description: "Container {{ $labels.name }} has not been seen for more than 1 minute."
+          description: "Container {{ $labels.name }} was running in the last 24h but is not running now."
+
+      - alert: ContainerRestarting
+        expr: max by (name) (changes(container_start_time_seconds{name!=""}[15m])) >= 3
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} is restarting"
+          description: "Container {{ $labels.name }} restarted {{ $value }} times in the last 15 minutes (crash loop?)."
+
+      - alert: ContainerCPUHigh
+        expr: sum by (name) (rate(container_cpu_usage_seconds_total{name!=""}[2m])) > 1.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage in container {{ $labels.name }}"
+          description: "Container {{ $labels.name }} is using {{ $value | printf \"%.2f\" }} CPU cores (threshold 1.5 of 4)."
+
+      - alert: ContainerMemoryHigh
+        expr: max by (name) (container_memory_working_set_bytes{name!=""}) > 2 * 1024^3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage in container {{ $labels.name }}"
+          description: "Container {{ $labels.name }} is using {{ $value | humanize1024 }}B of memory (threshold 2GiB)."
+
+  - name: targets
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Scrape target {{ $labels.job }} is down"
+          description: "Prometheus cannot scrape {{ $labels.instance }} (job {{ $labels.job }}) for more than 2 minutes."
 
   - name: endpoints
     rules:
@@ -49,3 +131,13 @@ groups:
         annotations:
           summary: "Endpoint {{ $labels.instance }} is down"
           description: "Blackbox probe has been failing for {{ $labels.instance }} for more than 2 minutes."
+
+      # Only https probes expose this metric
+      - alert: CertificateExpiringSoon
+        expr: probe_ssl_earliest_cert_expiry - time() < 14 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "TLS certificate for {{ $labels.instance }} expires soon"
+          description: "The certificate for {{ $labels.instance }} expires in {{ $value | humanizeDuration }}."

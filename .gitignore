@@ -2,3 +2,8 @@
 monitoring/.env
 proxy/.env
 automation/.env
+productivity/.env
+
+# Alertmanager secrets (Telegram bot token)
+monitoring/alertmanager/secrets/*
+!monitoring/alertmanager/secrets/.gitkeep

@@ -9,6 +9,7 @@ Self-hosted services running on Ubuntu Server on a private network (`192.168.0.5
 | Proxy | `proxy/` | Traefik reverse proxy, Docker socket proxy, Cloudflare Tunnel |
 | Monitoring | `monitoring/` | Grafana, Prometheus, and exporters |
 | Automation | `automation/` | n8n with Postgres |
+| Productivity | `productivity/` | Actual Budget |
 
 ---
 
@@ -20,6 +21,7 @@ Each stack has a `.env` file (gitignored). Copy the examples and fill in your va
 cp proxy/.env.example proxy/.env
 cp monitoring/.env.example monitoring/.env
 cp automation/.env.example automation/.env
+cp productivity/.env.example productivity/.env
 ```
 
 - `proxy/.env`: `CF_DNS_API_TOKEN` (Cloudflare → My Profile → API Tokens → "Edit zone DNS" template scoped to `rodrisbach.com`) and `TUNNEL_TOKEN` (Zero Trust → Networks → Tunnels).
@@ -32,9 +34,9 @@ Start the proxy stack first: it creates the shared `proxy` Docker network that t
 
 ```bash
 (cd proxy && docker compose up -d)
-docker compose up -d
 (cd monitoring && docker compose up -d)
 (cd automation && docker compose up -d)
+(cd productivity && docker compose up -d)
 ```
 
 ### Data directories
@@ -49,6 +51,9 @@ chmod 600 /home/rodri/data/proxy/data/traefik/acme.json
 # n8n runs as uid 1000 (node); the postgres image fixes its own ownership
 mkdir -p /home/rodri/data/automation/data/{n8n,postgres}
 sudo chown -R 1000:1000 /home/rodri/data/automation/data/n8n
+
+# Actual Budget
+mkdir -p /home/rodri/data/productivity/data/actual
 ```
 
 Monitoring directories are covered in [Persistent data](#persistent-data).
@@ -77,16 +82,20 @@ Traefik only routes `/webhook/` and `/webhook-test/` on that entrypoint; any oth
 
 ### Remote access (Tailscale)
 
-Install Tailscale on the server and advertise the LAN as a subnet route:
+Install Tailscale on the server, enable IP forwarding and advertise the LAN as a subnet route:
 
 ```bash
 curl -fsSL https://tailscale.com/install.sh | sh
 echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-tailscale.conf
+echo 'net.ipv6.conf.all.forwarding = 1' | sudo tee -a /etc/sysctl.d/99-tailscale.conf
 sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
 sudo tailscale up --advertise-routes=192.168.0.0/24
 ```
 
-Then approve the route in the Tailscale admin console (Machines → the server → Edit route settings).
+Then, in the Tailscale admin console (Machines → the server):
+
+1. **Edit route settings** → approve `192.168.0.0/24`.
+2. **Disable key expiry**, otherwise the server drops off the tailnet when its node key expires (180 days by default).
 
 ---
 
@@ -145,9 +154,31 @@ Recommended dashboards:
 - **Blackbox Exporter** — [#7587](https://grafana.com/dashboards/7587)
 - **Alertmanager** — [#9578](https://grafana.com/dashboards/9578)
 
-### Alerting
+### Alerts (Telegram)
 
-Alertmanager ships with a `null` receiver (alerts are silenced). Edit `monitoring/alertmanager/alertmanager.yml` to configure email or Slack notifications — commented examples are included in the file.
+Rules are in `monitoring/prometheus/rules/alerts.yml` (host CPU/memory/disk, containers down/restarting/heavy, scrape targets, blackbox endpoints and TLS expiry). Alertmanager sends them to Telegram.
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) (`/newbot`) and copy the token.
+2. Send `/start` to the new bot so it is allowed to message you.
+3. Store the token on the server (the file is gitignored; mode 644 because Alertmanager runs as `nobody`):
+
+   ```bash
+   cd monitoring
+   printf '%s' 'YOUR_BOT_TOKEN' > alertmanager/secrets/telegram_bot_token
+   chmod 644 alertmanager/secrets/telegram_bot_token
+   docker compose restart alertmanager
+   ```
+
+4. Send a test alert (it resolves on its own after ~5 minutes):
+
+   ```bash
+   curl -XPOST http://192.168.0.5:9093/api/v2/alerts -H 'Content-Type: application/json' \
+     -d '[{"labels":{"alertname":"TestAlert","severity":"warning"},"annotations":{"summary":"Test from homelab"}}]'
+   ```
+
+   Or with `amtool`: `docker exec alertmanager amtool alert add TestAlert severity=warning --annotation=summary='Test from homelab' --alertmanager.url=http://localhost:9093`
+
+`ContainerDown` fires for any container seen in the last 24h that is not running now. After removing a container on purpose, silence its alert in Alertmanager (it stops on its own after 24h).
 
 ### Adding a new scrape target
 
@@ -184,10 +215,11 @@ labels:
   - traefik.docker.network=proxy
   - traefik.http.routers.<name>.entrypoints=websecure
   - traefik.http.routers.<name>.rule=Host(`<name>.home.rodrisbach.com`)
-  - traefik.http.routers.<name>.tls.certresolver=cloudflare
   - traefik.http.routers.<name>.middlewares=secure-headers@file
   - traefik.http.services.<name>.loadbalancer.server.port=<container port>
 ```
+
+TLS comes from the wildcard certificate configured on the `websecure` entrypoint, so routers do not set `tls.certresolver`.
 
 ---
 
@@ -202,3 +234,17 @@ docker compose up -d
 |---|---|
 | n8n editor | https://n8n.home.rodrisbach.com (LAN / Tailscale only) |
 | n8n webhooks | https://hooks.rodrisbach.com/webhook/... (public) |
+
+---
+
+## Actual Budget
+
+```bash
+cd productivity
+docker compose up -d
+```
+
+- URL: https://budget.home.rodrisbach.com (LAN / Tailscale only)
+- **Set the server password right away**: the first visit asks for it, and until then anyone on the network can claim the server.
+- Data (server SQLite database and budget files) lives in `DATA_DIR/data/actual` (`/home/rodri/data/productivity/data/actual`). Back it up.
+- Bank sync does not support Argentine banks; import transactions from CSV/OFX/QIF exports instead.
