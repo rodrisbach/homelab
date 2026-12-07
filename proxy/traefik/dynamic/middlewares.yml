@@ -18,5 +18,3 @@ http:
       service: api@internal
       middlewares:
         - secure-headers
-      tls:
-        certResolver: cloudflare

@@ -14,7 +14,6 @@ services:
       - traefik.docker.network=proxy
       - traefik.http.routers.homepage.entrypoints=websecure
       - traefik.http.routers.homepage.rule=Host(`homepage.home.rodrisbach.com`)
-      - traefik.http.routers.homepage.tls.certresolver=cloudflare
       - traefik.http.routers.homepage.middlewares=secure-headers@file
       - traefik.http.services.homepage.loadbalancer.server.port=3000
     restart: unless-stopped
