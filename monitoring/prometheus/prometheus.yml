@@ -51,7 +51,6 @@ scrape_configs:
     static_configs:
       - targets:
           - https://n8n.home.rodrisbach.com/healthz   # n8n
-          - https://budget.home.rodrisbach.com/       # Actual Budget
           - http://192.168.0.5:3001   # Grafana
           - http://192.168.0.5:9090   # Prometheus
     relabel_configs:

@@ -9,7 +9,6 @@ Self-hosted services running on Ubuntu Server on a private network (`192.168.0.5
 | Proxy | `proxy/` | Traefik reverse proxy, Docker socket proxy, Cloudflare Tunnel |
 | Monitoring | `monitoring/` | Grafana, Prometheus, and exporters |
 | Automation | `automation/` | n8n with Postgres |
-| Productivity | `productivity/` | Actual Budget |
 
 ---
 
@@ -21,7 +20,6 @@ Each stack has a `.env` file (gitignored). Copy the examples and fill in your va
 cp proxy/.env.example proxy/.env
 cp monitoring/.env.example monitoring/.env
 cp automation/.env.example automation/.env
-cp productivity/.env.example productivity/.env
 ```
 
 - `proxy/.env`: `CF_DNS_API_TOKEN` (Cloudflare → My Profile → API Tokens → "Edit zone DNS" template scoped to `rodrisbach.com`) and `TUNNEL_TOKEN` (Zero Trust → Networks → Tunnels).
@@ -36,7 +34,6 @@ Start the proxy stack first: it creates the shared `proxy` Docker network that t
 (cd proxy && docker compose up -d)
 (cd monitoring && docker compose up -d)
 (cd automation && docker compose up -d)
-(cd productivity && docker compose up -d)
 ```
 
 ### Data directories
@@ -51,9 +48,6 @@ chmod 600 /home/rodri/data/proxy/data/traefik/acme.json
 # n8n runs as uid 1000 (node); the postgres image fixes its own ownership
 mkdir -p /home/rodri/data/automation/data/{n8n,postgres}
 sudo chown -R 1000:1000 /home/rodri/data/automation/data/n8n
-
-# Actual Budget
-mkdir -p /home/rodri/data/productivity/data/actual
 ```
 
 Monitoring directories are covered in [Persistent data](#persistent-data).
@@ -235,16 +229,3 @@ docker compose up -d
 | n8n editor | https://n8n.home.rodrisbach.com (LAN / Tailscale only) |
 | n8n webhooks | https://hooks.rodrisbach.com/webhook/... (public) |
 
----
-
-## Actual Budget
-
-```bash
-cd productivity
-docker compose up -d
-```
-
-- URL: https://budget.home.rodrisbach.com (LAN / Tailscale only)
-- **Set the server password right away**: the first visit asks for it, and until then anyone on the network can claim the server.
-- Data (server SQLite database and budget files) lives in `DATA_DIR/data/actual` (`/home/rodri/data/productivity/data/actual`). Back it up.
-- Bank sync does not support Argentine banks; import transactions from CSV/OFX/QIF exports instead.

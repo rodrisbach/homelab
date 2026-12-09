@@ -19,9 +19,6 @@ cd monitoring && docker compose down
 # Automation (n8n + Postgres)
 cd automation && docker compose up -d
 
-# Productivity (Actual Budget)
-cd productivity && docker compose up -d
-
 # Reload Prometheus config without restart
 curl -X POST http://192.168.0.5:9090/-/reload
 ```
@@ -41,10 +38,6 @@ homelab/
 ├── automation/
 │   ├── docker-compose.yml      # n8n + Postgres
 │   ├── .env                    # DATA_DIR, Postgres creds, N8N_ENCRYPTION_KEY (gitignored)
-│   └── .env.example
-├── productivity/
-│   ├── docker-compose.yml      # Actual Budget
-│   ├── .env                    # DATA_DIR (gitignored)
 │   └── .env.example
 └── monitoring/
     ├── docker-compose.yml      # All 6 monitoring services
@@ -73,7 +66,6 @@ homelab/
 - All other monitoring services communicate over the `monitoring` bridge network using container names as hostnames (e.g., `prometheus`, `cadvisor`, `alertmanager`). Prometheus also scrapes Traefik at `traefik:8082` over the `proxy` network
 - Grafana data persists at `DATA_DIR/data/grafana`. Community dashboard JSONs go in `DATA_DIR/data/grafana/dashboards/` — Grafana auto-loads them every 30 seconds
 - n8n stores data in Postgres (`automation` network only); `N8N_ENCRYPTION_KEY` must be backed up or stored credentials become unrecoverable
-- Actual Budget stores everything (SQLite + budget files) in `productivity DATA_DIR/data/actual`; the server password is set on the first visit
 
 ## Alerting
 
@@ -92,7 +84,6 @@ homelab/
 | `cadvisor.home.rodrisbach.com` | cAdvisor | LAN / Tailscale |
 | `traefik.home.rodrisbach.com` | Traefik dashboard | LAN / Tailscale |
 | `n8n.home.rodrisbach.com` | n8n editor | LAN / Tailscale |
-| `budget.home.rodrisbach.com` | Actual Budget | LAN / Tailscale |
 | `hooks.rodrisbach.com` | n8n webhooks only | Public (Cloudflare Tunnel) |
 
 ## Ports
@@ -103,7 +94,6 @@ homelab/
 | Traefik `tunnel` entrypoint | 8081 | Internal only (cloudflared → Traefik) |
 | Traefik `metrics` entrypoint | 8082 | Internal only (Prometheus) |
 | n8n | 5678 | Internal only, reached via Traefik |
-| Actual Budget | 5006 | Internal only, reached via Traefik |
 | Grafana | 3001 | |
 | Prometheus | 9090 | |
 | Alertmanager | 9093 | |
@@ -123,4 +113,3 @@ homelab/
 | `automation/.env` | `DATA_DIR` | Host path for Postgres/n8n persistent data |
 | `automation/.env` | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | n8n database |
 | `automation/.env` | `N8N_ENCRYPTION_KEY` | Encrypts n8n credentials — back it up |
-| `productivity/.env` | `DATA_DIR` | Host path for Actual Budget data |
